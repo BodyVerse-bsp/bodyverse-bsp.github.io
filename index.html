@@ -60,10 +60,11 @@
 </head>
 <body class="bg-gradient-to-b from-emerald-50/50 via-white to-emerald-50/40 text-slate-800 min-h-screen flex flex-col justify-between font-sans selection:bg-[#008767] selection:text-white">
 
-    <!-- HEADER / NAVBAR -->
-    <header class="w-full bg-white/95 backdrop-blur-md border-b border-emerald-200/80 py-3.5 px-4 sm:px-5 sticky top-0 z-40 shadow-sm print:hidden">
-        <div class="max-w-4xl mx-auto flex justify-between items-center gap-2">
-            <div class="flex items-center space-x-2.5 min-w-0">
+    <!-- HEADER / NAVBAR (OPSI 2: 2 BARIS DI HP, 1 BARIS DI DESKTOP) -->
+    <header class="w-full bg-white/95 backdrop-blur-md border-b border-emerald-200/80 py-3 sm:py-3.5 px-3.5 sm:px-5 sticky top-0 z-40 shadow-sm print:hidden">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 sm:gap-3">
+            <!-- Baris 1 di HP / Kiri di Desktop: Logo + BodyVerse + Tagline Utuh -->
+            <div class="flex items-center space-x-2.5 shrink-0">
                 <svg class="w-10 h-10 sm:w-11 sm:h-11 flex-shrink-0 logo-float" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path class="star-twinkle" d="M82 4 L84.8 12.2 L93 15 L84.8 17.8 L82 26 L79.2 17.8 L71 15 L79.2 12.2 Z" fill="#008767"/>
                     <circle cx="44" cy="27" r="9.5" fill="#008767"/>
@@ -71,15 +72,16 @@
                     <path d="M36 74 L48 70 C42 82, 34 90, 24 96 C27 87, 32 80, 36 74 Z" fill="#008767"/>
                     <path d="M26 56 C10 66, 12 80, 32 76 C52 72, 78 54, 74 40 C71 33, 60 34, 56 36 C64 36, 67 40, 65 45C61 55, 42 66, 28 67 C18 68, 18 61, 26 56 Z" fill="#5ac8a5"/>
                 </svg>
-                <div class="min-w-0">
-                    <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 block leading-none truncate">
+                <div class="whitespace-nowrap">
+                    <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 block leading-none">
                         Body<span class="text-[#008f68]">Verse</span>
                     </span>
-                    <span class="text-[11px] text-[#008767] font-semibold block mt-0.5 truncate">Your Body-Your Story-Your Power</span>
+                    <span class="text-[11px] sm:text-xs text-[#008767] font-semibold block mt-0.5">Your Body-Your Story-Your Power</span>
                 </div>
             </div>
 
-            <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+            <!-- Baris 2 di HP / Kanan di Desktop: Tombol Navigasi -->
+            <div class="flex items-center justify-start sm:justify-end flex-wrap gap-1.5 sm:gap-2">
                 <button type="button" id="btn-nav-petunjuk" onclick="bukaModalPetunjuk()" class="hidden text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1.5 bg-emerald-50 hover:bg-[#5ac8a5]/25 text-[#008767] rounded-full border border-emerald-200 transition-all">
                     📋 Petunjuk
                 </button>
@@ -653,7 +655,6 @@
                         <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-50 flex items-center gap-1.5">
                             ⚡ Kontrol Massal Satu Kelas Sekaligus
                         </span>
-                        
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1230,7 +1231,6 @@
         </div>
         <p>&copy; 2026 Body Functionality Reflection &bull; Muhammad Yoga Dwi Nugraha</p>
     </footer>
-
     <script src="app.js"></script>
 </body>
 </html>
