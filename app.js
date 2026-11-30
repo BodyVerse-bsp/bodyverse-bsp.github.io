@@ -592,8 +592,35 @@ function kembaliKeBerandaDanCek() {
 }
 
 // =========================================================================
-// 3. MODAL PETUNJUK, CONSENT, & MINDFUL BREATHING
+// 3. MODAL PETUNJUK, CONSENT, MINDFUL BREATHING & TATA LETAK HEADER
 // =========================================================================
+function perbaruiLayoutHeader(viewId) {
+    const headerInner = document.getElementById('header-inner');
+    const headerNavRow = document.getElementById('header-nav-row');
+    const badgeStep = document.getElementById('badge-step');
+
+    if (!headerInner || !headerNavRow || !badgeStep) return;
+
+    if (viewId === 'view-login') {
+        headerInner.className = "max-w-4xl mx-auto flex justify-between items-center gap-2.5 sm:gap-3";
+        headerNavRow.className = "flex items-center justify-end flex-wrap gap-1.5 sm:gap-2";
+        badgeStep.classList.remove('hidden');
+        return;
+    }
+
+    // Mulai Beranda Utama s.d. sesi terakhir & Panel Peneliti:
+    // 2 baris di layar HP dengan baris kedua rata tengah, logo + BodyVerse + tagline tetap di kiri
+    headerInner.className = "max-w-4xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 sm:gap-3";
+    headerNavRow.className = "w-full sm:w-auto flex items-center justify-center sm:justify-end flex-wrap gap-1.5 sm:gap-2";
+
+    // Sembunyikan badge pucat saat Panel Peneliti aktif agar hanya 1 tombol hijau gradasi
+    if (viewId === 'view-admin') {
+        badgeStep.classList.add('hidden');
+    } else {
+        badgeStep.classList.remove('hidden');
+    }
+}
+
 function showView(viewId, badgeText, progressPercent) {
     if (viewId !== 'view-login' && !akunSedangLogin) {
         viewId = 'view-login';
@@ -614,6 +641,7 @@ function showView(viewId, badgeText, progressPercent) {
     }
 
     document.getElementById('badge-step').innerText = badgeText;
+    perbaruiLayoutHeader(viewId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
