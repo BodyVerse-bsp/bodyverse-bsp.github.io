@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BODYVERSE — CUSTOM ANIMATIONS & PRINT STYLES (style.css)
+   BODYVERSE — CUSTOM ANIMATIONS, MOBILE LAYOUT & PRINT STYLES (style.css)
    ========================================================================== */
 
 /* Transisi Perpindahan Halaman */
@@ -198,6 +198,27 @@
     transform-box: fill-box;
     transform-origin: right center;
     animation: leafSway 2.8s ease-in-out infinite;
+}
+
+/* Tata Letak Khusus Beranda di Layar HP: 3 Kartu Sesi Berjejer ke Samping + Info Penelitian di Kanan */
+@media (max-width: 639px) {
+    .home-split-layout {
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        gap: 0.5rem !important;
+    }
+
+    .home-main-col {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+    }
+
+    .home-info-aside {
+        width: 6.75rem !important;
+        min-width: 6.75rem !important;
+        flex-shrink: 0 !important;
+        padding: 0.625rem !important;
+    }
 }
 
 /* Pengaturan Cetak PDF Rapor Hasil */
