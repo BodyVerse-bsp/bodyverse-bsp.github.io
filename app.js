@@ -5,6 +5,9 @@
 
 const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwHJdenNXUYd98DSWJ04IGe5GoJj49uomRYRQAC7YNCr8a0rewRRi_Is18xxkgsvf56/exec";
 
+// Kunci URL Rahasia untuk langsung membuka Panel Peneliti tanpa login manual
+const KUNCI_PANEL_PENELITI = "BV-PENELITI-2026";
+
 const AKUN_BAWAAN = [
     {
         kode: "YOGA",
@@ -15,6 +18,26 @@ const AKUN_BAWAAN = [
         jk: "Laki-laki",
         durasi: "1 - 3 Jam per hari",
         isAdmin: true
+    },
+    {
+        kode: "DEMOYOGA",
+        username: "DEMOYOGA",
+        password: "demoyoga",
+        nama: "Akun Demo Peneliti 1 (Yoga)",
+        usia: "20",
+        jk: "Laki-laki",
+        durasi: "1 - 3 Jam per hari",
+        isDemo: true
+    },
+    {
+        kode: "DEMOTEMAN",
+        username: "DEMOTEMAN",
+        password: "demoteman",
+        nama: "Akun Demo Peneliti 2 (Rekan)",
+        usia: "19",
+        jk: "Perempuan",
+        durasi: "1 - 3 Jam per hari",
+        isDemo: true
     }
 ];
 
@@ -39,8 +62,14 @@ const allViews = [
     'view-login', 'view-home', 'view-admin',
     'view-sesi-1', 'view-sesi1-done',
     'view-sesi-2', 'view-sesi2-done',
-    'view-sesi-3', 'view-sesi3-done'
+    'view-sesi-3', 'view-surat-tubuh', 'view-sesi3-done'
 ];
+
+function isFullAccessAccount(akun) {
+    if (!akun) return false;
+    const k = (akun.kode || akun.username || '').toUpperCase();
+    return k === 'YOGA' || k === 'DEMOYOGA' || k === 'DEMOTEMAN' || Boolean(akun.isAdmin) || Boolean(akun.isDemo);
+}
 
 // =========================================================================
 // HELPER ANTI-LAG: JEDA ACAK (JITTER) & AUTO-RETRY KE GOOGLE APPS SCRIPT
@@ -72,11 +101,24 @@ async function fetchSheetDenganRetry(payload, maxPercobaan = 3) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const panelKey = (params.get('panel') || '').trim();
+
+    if (panelKey && panelKey === KUNCI_PANEL_PENELITI) {
+        // Bersihkan query parameter ?panel=... di address bar agar tidak terlihat orang lain
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        const akunPeneliti = AKUN_BAWAAN.find(a => a.isAdmin);
+        setBerhasilLogin(akunPeneliti, false);
+        return;
+    }
+
     cekSesiLoginTersimpan();
 });
 
 // =========================================================================
-// 1. AUTENTIKASI LOGIN & REGISTER (KODE UNIK & VALIDASI USIA MAKS. 20 TAHUN)
+// 1. AUTENTIKASI LOGIN & REGISTER (KODE UNIK & VALIDASI USIA 15 - 20 TAHUN)
 // =========================================================================
 function switchAuthTab(mode) {
     const tabLogin = document.getElementById('tab-auth-login');
@@ -85,13 +127,13 @@ function switchAuthTab(mode) {
     const boxReg = document.getElementById('form-register-box');
 
     if (mode === 'login') {
-        tabLogin.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all bg-white text-teal-700 shadow-sm";
-        tabReg.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all text-slate-500 hover:text-slate-800";
+        tabLogin.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all bg-white text-[#008767] shadow-sm";
+        tabReg.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all text-slate-600 hover:text-[#008767]";
         boxLogin.classList.remove('hidden');
         boxReg.classList.add('hidden');
     } else {
-        tabReg.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all bg-white text-teal-700 shadow-sm";
-        tabLogin.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all text-slate-500 hover:text-slate-800";
+        tabReg.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all bg-white text-[#008767] shadow-sm";
+        tabLogin.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs sm:text-sm transition-all text-slate-600 hover:text-[#008767]";
         boxReg.classList.remove('hidden');
         boxLogin.classList.add('hidden');
     }
@@ -107,7 +149,7 @@ function togglePasswordVisibility(inputId, btnId) {
 
     if (isHidden) {
         btnEl.innerHTML = `
-            <svg class="w-5 h-5 text-teal-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-5 h-5 text-[#008767]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
             </svg>
@@ -132,7 +174,7 @@ async function prosesLogin() {
 
     const cekBawaan = AKUN_BAWAAN.find(a => a.kode.toUpperCase() === kode && a.password === pass);
     if (cekBawaan) {
-        await setBerhasilLogin(cekBawaan, false);
+        await setBerhasilLogin({ ...cekBawaan }, false);
         return;
     }
 
@@ -195,8 +237,9 @@ async function prosesRegister() {
         return;
     }
 
-    if (!Number.isInteger(usia) || usia < 10 || usia > 20) {
-        alert('Usia tidak valid! Usia maksimal responden adalah 20 tahun.');
+    // Validasi ketat usia wajib 15 sampai 20 tahun
+    if (!Number.isInteger(usia) || usia < 15 || usia > 20) {
+        alert('Gagal membuat akun! Usia responden wajib antara 15 sampai 20 tahun.');
         return;
     }
 
@@ -320,7 +363,8 @@ async function sinkronisasiProgresDariServer() {
     const syncText = document.getElementById('sync-indicator-text');
     if (syncText) syncText.innerText = 'Refresh Chrome untuk sinkronisasi';
 
-    if (kodeUser === 'YOGA' || akunSedangLogin.isAdmin) {
+    // Akun Peneliti & Akun Demo selalu membuka seluruh Sesi 1 - 3 tanpa kunci
+    if (isFullAccessAccount(akunSedangLogin)) {
         statusSesiUser = {
             sesi1Done: false,
             verifikasiSesi2: true,
@@ -333,7 +377,7 @@ async function sinkronisasiProgresDariServer() {
             savedData: null
         };
         perbaruiTampilanKartu3Sesi();
-        if (syncText) syncText.innerText = 'Refresh Chrome untuk sinkronisasi';
+        if (syncText) syncText.innerText = akunSedangLogin.isDemo ? 'Mode Demo: Semua sesi terbuka' : 'Refresh Chrome untuk sinkronisasi';
         return;
     }
 
@@ -380,6 +424,9 @@ function isiKembaliDataRefleksiJikaAda() {
     if (sd.s3RawatBisa) document.getElementById('s3-rawat-bisa').value = sd.s3RawatBisa;
     if (sd.s3KomunikasiPenting) document.getElementById('s3-komunikasi-penting').value = sd.s3KomunikasiPenting;
     if (sd.s3RawatPenting) document.getElementById('s3-rawat-penting').value = sd.s3RawatPenting;
+    if (sd.suratTubuh && document.getElementById('surat-tubuh-input')) {
+        document.getElementById('surat-tubuh-input').value = sd.suratTubuh;
+    }
 }
 
 function perbaruiTampilanKartu3Sesi() {
@@ -395,7 +442,7 @@ function perbaruiTampilanKartu3Sesi() {
         p1.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 w-fit";
     } else {
         p1.innerText = "🔓 Terbuka";
-        p1.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 w-fit";
+        p1.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-white text-[#008767] border border-emerald-200 w-fit";
     }
 
     if (statusSesiUser.sesi2Done && statusSesiUser.reopenSesi2) {
@@ -404,15 +451,15 @@ function perbaruiTampilanKartu3Sesi() {
     } else if (statusSesiUser.sesi2Done) {
         p2.innerText = "✅ Selesai";
         p2.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 w-fit";
-    } else if (statusSesiUser.sesi1Done && statusSesiUser.verifikasiSesi2) {
+    } else if ((statusSesiUser.sesi1Done && statusSesiUser.verifikasiSesi2) || isFullAccessAccount(akunSedangLogin)) {
         p2.innerText = "🔓 Terbuka";
-        p2.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 w-fit";
+        p2.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-white text-[#008767] border border-emerald-200 w-fit";
     } else if (statusSesiUser.sesi1Done && !statusSesiUser.verifikasiSesi2) {
         p2.innerText = "⏳ Tunggu ACC";
         p2.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 w-fit";
     } else {
         p2.innerText = "🔒 Terkunci";
-        p2.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 w-fit";
+        p2.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-white text-slate-600 border border-emerald-100 w-fit";
     }
 
     if (statusSesiUser.sesi3Done && statusSesiUser.reopenSesi3) {
@@ -421,15 +468,15 @@ function perbaruiTampilanKartu3Sesi() {
     } else if (statusSesiUser.sesi3Done) {
         p3.innerText = "✅ Selesai";
         p3.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 w-fit";
-    } else if (statusSesiUser.sesi2Done && statusSesiUser.verifikasiSesi3) {
+    } else if ((statusSesiUser.sesi2Done && statusSesiUser.verifikasiSesi3) || isFullAccessAccount(akunSedangLogin)) {
         p3.innerText = "🔓 Terbuka";
-        p3.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 w-fit";
+        p3.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-white text-[#008767] border border-emerald-200 w-fit";
     } else if (statusSesiUser.sesi2Done && !statusSesiUser.verifikasiSesi3) {
         p3.innerText = "⏳ Tunggu ACC";
         p3.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 w-fit";
     } else {
         p3.innerText = "🔒 Terkunci";
-        p3.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 w-fit";
+        p3.className = "text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-white text-slate-600 border border-emerald-100 w-fit";
     }
 
     if (!statusSesiUser.sesi1Done || statusSesiUser.reopenSesi1) {
@@ -442,9 +489,9 @@ function perbaruiTampilanKartu3Sesi() {
 }
 
 function pilihModeSesi(sesi, dariOtomatis = false) {
-    const isAdmin = akunSedangLogin && (akunSedangLogin.kode === 'YOGA' || akunSedangLogin.isAdmin);
+    const isFullAccess = isFullAccessAccount(akunSedangLogin);
 
-    if (!isAdmin && !dariOtomatis) {
+    if (!isFullAccess && !dariOtomatis) {
         if (sesi === 1 && statusSesiUser.sesi1Done && !statusSesiUser.reopenSesi1) {
             alert('Sesi 1 sudah selesai dan dikunci. Silakan refresh Chrome jika status sudah berubah.');
             return;
@@ -486,8 +533,8 @@ function pilihModeSesi(sesi, dariOtomatis = false) {
     const btnAction = document.getElementById('btn-home-action');
     const infoBox = document.getElementById('info-status-sesi');
 
-    const normalClass = "p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border-2 text-left transition-all flex flex-col justify-between space-y-1.5 sm:space-y-2 border-slate-200 bg-slate-50/70 opacity-80";
-    const activeClass = "p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border-2 text-left transition-all flex flex-col justify-between space-y-1.5 sm:space-y-2 border-teal-600 bg-teal-50/40 shadow-sm";
+    const normalClass = "p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border-2 text-left transition-all flex flex-col justify-between space-y-1.5 sm:space-y-2 border-emerald-100 bg-emerald-50/40 opacity-85";
+    const activeClass = "p-2 sm:p-3.5 rounded-xl sm:rounded-2xl border-2 text-left transition-all flex flex-col justify-between space-y-1.5 sm:space-y-2 border-[#008767] bg-gradient-to-br from-emerald-50 to-[#5ac8a5]/20 shadow-sm";
 
     c1.className = sesi === 1 ? activeClass : normalClass;
     c2.className = sesi === 2 ? activeClass : normalClass;
@@ -511,7 +558,7 @@ function pilihModeSesi(sesi, dariOtomatis = false) {
         } else if (statusSesiUser.sesi2Done) {
             btnAction.innerHTML = "✅ Sesi 2 Sudah Selesai Dikerjakan";
             infoBox.innerHTML = "✅ <b>Sesi 2 Selesai:</b> Silakan pilih kartu Sesi 3 untuk melanjutkan.";
-        } else if (!statusSesiUser.verifikasiSesi2 && !isAdmin) {
+        } else if (!statusSesiUser.verifikasiSesi2 && !isFullAccess) {
             btnAction.innerHTML = "⏳ Menunggu Akses Sesi 2 (Refresh Chrome)";
             infoBox.innerHTML = "⏳ <b>Sesi 2 Belum Terbuka:</b> Silakan <b>refresh halaman Chrome</b> untuk menyinkronkan status.";
         } else {
@@ -525,7 +572,7 @@ function pilihModeSesi(sesi, dariOtomatis = false) {
         } else if (statusSesiUser.sesi3Done) {
             btnAction.innerHTML = "🎉 Seluruh 3 Sesi Selesai Dikerjakan";
             infoBox.innerHTML = "🎉 Seluruh rangkaian refleksi Sesi 1, Sesi 2, dan Sesi 3 sudah selesai.";
-        } else if (!statusSesiUser.verifikasiSesi3 && !isAdmin) {
+        } else if (!statusSesiUser.verifikasiSesi3 && !isFullAccess) {
             btnAction.innerHTML = "⏳ Menunggu Akses Sesi 3 (Refresh Chrome)";
             infoBox.innerHTML = "⏳ <b>Sesi 3 Belum Terbuka:</b> Silakan <b>refresh halaman Chrome</b> untuk menyinkronkan status.";
         } else {
@@ -536,15 +583,15 @@ function pilihModeSesi(sesi, dariOtomatis = false) {
 }
 
 function handleTombolUtamaBeranda() {
-    const isAdmin = akunSedangLogin && (akunSedangLogin.kode === 'YOGA' || akunSedangLogin.isAdmin);
+    const isFullAccess = isFullAccessAccount(akunSedangLogin);
     isiIdentitasLembarSesi();
 
     if (modeSesiAktif === 1) {
-        if (statusSesiUser.sesi1Done && !statusSesiUser.reopenSesi1 && !isAdmin) {
+        if (statusSesiUser.sesi1Done && !statusSesiUser.reopenSesi1 && !isFullAccess) {
             alert('Kamu sudah menyelesaikan Sesi 1. Refresh Chrome jika status sudah berubah.');
             return;
         }
-        if (statusSesiUser.reopenSesi1 || isAdmin) {
+        if (statusSesiUser.reopenSesi1 || isFullAccess) {
             showView('view-sesi-1', 'Sesi 1: Indra & Gerak', 35);
         } else {
             document.getElementById('consent-check-wrapper').classList.remove('hidden');
@@ -552,7 +599,7 @@ function handleTombolUtamaBeranda() {
             document.getElementById('modal-consent').classList.remove('hidden');
         }
     } else if (modeSesiAktif === 2) {
-        if (!isAdmin) {
+        if (!isFullAccess) {
             if (!statusSesiUser.sesi1Done) {
                 alert('Selesaikan Sesi 1 terlebih dahulu.');
                 return;
@@ -568,7 +615,7 @@ function handleTombolUtamaBeranda() {
         }
         bukaModalBreathingSesi2();
     } else if (modeSesiAktif === 3) {
-        if (!isAdmin) {
+        if (!isFullAccess) {
             if (!statusSesiUser.sesi2Done) {
                 alert('Selesaikan Sesi 2 terlebih dahulu.');
                 return;
@@ -695,7 +742,7 @@ function lanjutKeSesi2SetelahNapas() {
 }
 
 // =========================================================================
-// 4. SIMPAN LEMBAR REFLEKSI SESI 1, SESI 2, DAN SESI 3 (DENGAN STAGGER DELAY)
+// 4. SIMPAN LEMBAR REFLEKSI SESI 1, SESI 2, SESI 3 & SURAT UNTUK TUBUH SAYA
 // =========================================================================
 async function submitRefleksiSesi1() {
     const indraBisa = document.getElementById('s1-indra-bisa').value.trim();
@@ -725,6 +772,7 @@ async function submitRefleksiSesi1() {
         usia: akunSedangLogin.usia,
         jenisKelamin: akunSedangLogin.jk,
         durasiSosmed: akunSedangLogin.durasi,
+        isDemo: Boolean(akunSedangLogin.isDemo),
         s1_indra_bisa: indraBisa,
         s1_gerak_bisa: gerakBisa,
         s1_indra_penting: indraPenting,
@@ -732,9 +780,11 @@ async function submitRefleksiSesi1() {
     };
 
     try {
-        await jedaAcak(300, 1800);
-        btn.innerText = 'Menyimpan Refleksi Sesi 1...';
-        await fetchSheetDenganRetry(payload);
+        if (!akunSedangLogin.isDemo) {
+            await jedaAcak(300, 1800);
+            btn.innerText = 'Menyimpan Refleksi Sesi 1...';
+            await fetchSheetDenganRetry(payload);
+        }
     } catch (e) {}
 
     statusSesiUser.sesi1Done = true;
@@ -778,6 +828,7 @@ async function submitRefleksiSesi2() {
         kode: kodeUser,
         username: kodeUser,
         namaResponden: akunSedangLogin.nama,
+        isDemo: Boolean(akunSedangLogin.isDemo),
         s2_kerja_bisa: kerjaBisa,
         s2_karya_bisa: karyaBisa,
         s2_kerja_penting: kerjaPenting,
@@ -785,9 +836,11 @@ async function submitRefleksiSesi2() {
     };
 
     try {
-        await jedaAcak(300, 1800);
-        btn.innerText = 'Menyimpan Refleksi Sesi 2...';
-        await fetchSheetDenganRetry(payload);
+        if (!akunSedangLogin.isDemo) {
+            await jedaAcak(300, 1800);
+            btn.innerText = 'Menyimpan Refleksi Sesi 2...';
+            await fetchSheetDenganRetry(payload);
+        }
     } catch (e) {}
 
     statusSesiUser.sesi2Done = true;
@@ -830,6 +883,7 @@ async function submitRefleksiSesi3() {
         kode: kodeUser,
         username: kodeUser,
         namaResponden: akunSedangLogin.nama,
+        isDemo: Boolean(akunSedangLogin.isDemo),
         s3_komunikasi_bisa: komBisa,
         s3_rawat_bisa: rawatBisa,
         s3_komunikasi_penting: komPenting,
@@ -837,9 +891,11 @@ async function submitRefleksiSesi3() {
     };
 
     try {
-        await jedaAcak(300, 1800);
-        btn.innerText = 'Menyimpan Refleksi Sesi 3...';
-        await fetchSheetDenganRetry(payload);
+        if (!akunSedangLogin.isDemo) {
+            await jedaAcak(300, 1800);
+            btn.innerText = 'Menyimpan Refleksi Sesi 3...';
+            await fetchSheetDenganRetry(payload);
+        }
     } catch (e) {}
 
     statusSesiUser.sesi3Done = true;
@@ -853,7 +909,53 @@ async function submitRefleksiSesi3() {
     localStorage.setItem(`bv_prog_${kodeUser}`, JSON.stringify(statusSesiUser));
 
     btn.disabled = false;
-    btn.innerText = 'Simpan Refleksi Sesi 3 ✓';
+    btn.innerText = 'Simpan Refleksi Sesi 3 →';
+
+    // Lanjut ke halaman Surat untuk Tubuh Saya sebelum selesai
+    showView('view-surat-tubuh', 'Surat untuk Tubuh Saya', 95);
+}
+
+async function submitSuratUntukTubuh() {
+    const suratEl = document.getElementById('surat-tubuh-input');
+    const isiSurat = suratEl ? suratEl.value.trim() : '';
+
+    if (!isiSurat) {
+        alert('Mohon tuliskan pesan atau ucapan terima kasih untuk tubuhmu terlebih dahulu sebelum melanjutkan.');
+        if (suratEl) suratEl.focus();
+        return;
+    }
+
+    const btn = document.getElementById('btn-submit-surat-tubuh');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.innerText = 'Mengirim Surat untuk Tubuh Saya...';
+
+    const kodeUser = (akunSedangLogin.kode || akunSedangLogin.username || '').toUpperCase();
+    const waktuStr = new Date().toLocaleString('id-ID');
+
+    const payload = {
+        tipeSesi: "SIMPAN_SURAT_TUBUH",
+        tanggal: waktuStr,
+        kode: kodeUser,
+        username: kodeUser,
+        namaResponden: akunSedangLogin.nama,
+        isDemo: Boolean(akunSedangLogin.isDemo),
+        surat_tubuh: isiSurat
+    };
+
+    try {
+        if (!akunSedangLogin.isDemo) {
+            await jedaAcak(250, 1400);
+            await fetchSheetDenganRetry(payload);
+        }
+    } catch (e) {}
+
+    if (!statusSesiUser.savedData) statusSesiUser.savedData = {};
+    statusSesiUser.savedData.suratTubuh = isiSurat;
+    localStorage.setItem(`bv_prog_${kodeUser}`, JSON.stringify(statusSesiUser));
+
+    btn.disabled = false;
+    btn.innerText = 'Kirim Surat & Selesaikan Refleksi ✓';
     showView('view-sesi3-done', 'Seluruh Sesi Selesai', 100);
 }
 
@@ -950,11 +1052,11 @@ function renderTabelAdmin(list) {
             <tr class="hover:bg-slate-50/80 align-top">
                 <td class="p-3 space-y-1.5">
                     <div>
-                        <span class="inline-block px-2 py-0.5 rounded bg-teal-100 text-teal-900 font-extrabold text-[10px] mb-0.5">${kodeResp}</span>
+                        <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[10px] mb-0.5">${kodeResp}</span>
                         <span class="font-extrabold text-slate-900 block text-xs sm:text-sm">${item.nama}</span>
                         <span class="text-[11px] text-slate-400 block">${item.usia} thn (${item.jk}) &bull; Sosmed: ${item.durasi || '-'}</span>
                     </div>
-                    <button type="button" onclick="bukaModalRangkumanAdmin(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-teal-700 text-white font-bold text-[11px] shadow-sm transition-all">
+                    <button type="button" onclick="bukaModalRangkumanAdmin(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#008767] text-white font-bold text-[11px] shadow-sm transition-all">
                         👁️ Lihat Refleksi
                     </button>
                 </td>
@@ -993,6 +1095,9 @@ function bukaModalRangkumanAdmin(idx) {
     document.getElementById('adm-sum-s3-komunikasi-penting').innerText = item.s3KomunikasiPenting || '-';
     document.getElementById('adm-sum-s3-rawat-bisa').innerText = item.s3RawatBisa || '-';
     document.getElementById('adm-sum-s3-rawat-penting').innerText = item.s3RawatPenting || '-';
+
+    const elSurat = document.getElementById('adm-sum-surat-tubuh');
+    if (elSurat) elSurat.innerText = item.suratTubuh || '-';
 
     document.getElementById('modal-admin-summary').classList.remove('hidden');
 }
